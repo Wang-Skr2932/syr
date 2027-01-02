@@ -1,0 +1,1950 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="เบิกยาน้ำ">
+  <title>ระบบเบิก-จ่ายยาน้ำ</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icons/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #F3F6F8;
+      --primary: #0f766e;
+      --primary-light: #e6f4f1;
+    }
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background-color: var(--bg-page);
+      color: #1e293b;
+      padding-bottom: calc(80px + env(safe-area-inset-bottom));
+      -webkit-tap-highlight-color: transparent;
+    }
+    .app-header-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+      flex-shrink: 0;
+      object-fit: cover;
+      background: #0f766e;
+    }
+    .mobile-bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 1030;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid #e2e8f0;
+      display: none;
+      justify-content: space-around;
+      align-items: center;
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+    }
+    .mobile-bottom-nav .mnav-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: #64748b;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      border-radius: 10px;
+      transition: all 0.15s ease;
+    }
+    .mobile-bottom-nav .mnav-btn i {
+      font-size: 1.15rem;
+    }
+    .mobile-bottom-nav .mnav-btn.active {
+      color: var(--primary);
+      background: var(--primary-light);
+    }
+    .mode-badge {
+      font-size: 0.68rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      color: #fff;
+      font-weight: 600;
+      vertical-align: middle;
+    }
+    @media (max-width: 767.98px) {
+      .mobile-bottom-nav { display: flex; }
+      .desktop-nav-pills { display: none !important; }
+      .header-sticky { padding-top: calc(10px + env(safe-area-inset-top)) !important; }
+    }
+    .header-sticky {
+      position: sticky;
+      top: 0;
+      z-index: 1020;
+      background: linear-gradient(135deg, #0f766e, #14b8a6);
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(15, 118, 110, 0.2);
+    }
+    .nav-pills .nav-link {
+      color: rgba(255, 255, 255, 0.85);
+      border-radius: 999px;
+      font-weight: 600;
+      padding: 6px 14px;
+    }
+    .nav-pills .nav-link.active {
+      background-color: #fff;
+      color: var(--primary);
+    }
+    .kpi-card {
+      border: none;
+      border-radius: 14px;
+      background: #fff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      padding: 12px 14px;
+    }
+    .kpi-value { font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+    .card-panel {
+      background: #fff;
+      border: none;
+      border-radius: 14px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+      overflow: hidden;
+    }
+    #page-stock .card-panel .table-responsive {
+      max-height: 68vh;
+      overflow-y: auto;
+    }
+    .table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background-color: var(--primary);
+      color: #fff;
+      font-weight: 600;
+      white-space: nowrap;
+      border: none;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+    }
+    /* คอลัมน์ในตารางคลังยาน้ำ: 1=ติ๊กเบิก, 2=รหัสยา, 3=รายการ, 4=Min, 5=คงคลัง, 6=เบิก, 7=สถานะ, 8=หน่วย, 9=จัดการ */
+    @media (max-width: 767.98px) {
+      .auto-hide-extra-cols th:nth-child(2),
+      .auto-hide-extra-cols td:nth-child(2),
+      .auto-hide-extra-cols th:nth-child(4),
+      .auto-hide-extra-cols td:nth-child(4),
+      .auto-hide-extra-cols th:nth-child(8),
+      .auto-hide-extra-cols td:nth-child(8),
+      .auto-hide-extra-cols th:nth-child(9),
+      .auto-hide-extra-cols td:nth-child(9) {
+        display: none;
+      }
+      .table thead th,
+      .table tbody td {
+        padding: 6px 3px;
+        font-size: 0.78rem;
+      }
+      .inline-num {
+        width: 46px;
+        padding: 2px 3px;
+        font-size: 0.76rem;
+      }
+      .qty-entered-wrap {
+        padding: 1px 2px;
+        gap: 0;
+      }
+      .qty-check-icon {
+        display: none !important;
+      }
+      #toggleExtraColsBtn {
+        font-size: 0.78rem;
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+      }
+      #statusFilter {
+        font-size: 0.85rem;
+      }
+    }
+    .force-show-extra-cols th:nth-child(2),
+    .force-show-extra-cols td:nth-child(2),
+    .force-show-extra-cols th:nth-child(4),
+    .force-show-extra-cols td:nth-child(4),
+    .force-show-extra-cols th:nth-child(8),
+    .force-show-extra-cols td:nth-child(8),
+    .force-show-extra-cols th:nth-child(9),
+    .force-show-extra-cols td:nth-child(9) {
+      display: table-cell;
+    }
+    .force-hide-extra-cols th:nth-child(2),
+    .force-hide-extra-cols td:nth-child(2),
+    .force-hide-extra-cols th:nth-child(4),
+    .force-hide-extra-cols td:nth-child(4),
+    .force-hide-extra-cols th:nth-child(8),
+    .force-hide-extra-cols td:nth-child(8),
+    .force-hide-extra-cols th:nth-child(9),
+    .force-hide-extra-cols td:nth-child(9) {
+      display: none;
+    }
+    .inline-num {
+      width: 64px;
+      display: inline-block;
+      text-align: right;
+      font-weight: 600;
+      padding: 2px 6px;
+      font-size: 0.85rem;
+    }
+
+    /* สัญลักษณ์ช่องที่ใส่จำนวนเบิกแล้ว */
+    .qty-entered-wrap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 1px 4px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+    }
+    .qty-entered-wrap.is-entered {
+      background-color: #ecfdf5;
+      border-color: #10b981;
+    }
+    .qty-entered-wrap .inline-num.is-entered,
+    .qty-entered-wrap .req-qty-input.is-entered {
+      border-color: #059669;
+      background-color: #ffffff;
+      color: #065f46;
+    }
+    .qty-check-icon {
+      color: #059669;
+      font-size: 0.85rem;
+      display: none;
+    }
+    .qty-entered-wrap.is-entered .qty-check-icon {
+      display: inline-block;
+    }
+    .row-unchecked {
+      opacity: 0.65;
+    }
+
+    .badge-normal { background-color: #dcfce7; color: #166534; }
+    .badge-low { background-color: #fef3c7; color: #92400e; }
+    .badge-out { background-color: #fee2e2; color: #991b1b; }
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+    }
+    .watermark {
+      text-align: center;
+      font-size: 0.78rem;
+      color: #94a3b8;
+      margin-top: 24px;
+    }
+
+    .req-btn-group .btn,
+    .req-btn-group .form-select {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* ใบเบิก */
+    .requisition-sheet {
+      background: #fff;
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    }
+    .requisition-sheet.print-portrait {
+      max-width: 794px;
+      margin: 0 auto;
+    }
+    .req-table th, .req-table td {
+      border: 1px solid #334155 !important;
+      padding: 6px 8px;
+      font-size: 0.92rem;
+    }
+    .req-table thead th {
+      background-color: #e6f4f1 !important;
+      color: #0f172a !important;
+    }
+    .sig-line {
+      border-bottom: 1px dotted #475569;
+      height: 36px;
+      margin-bottom: 6px;
+    }
+
+    @media print {
+      @page { size: A4 landscape; margin: 7mm; }
+      body { background: #fff !important; padding: 0 !important; }
+      .header-sticky, .no-print, .watermark, #loading, #alertBox, .qty-check-icon, .mobile-bottom-nav { display: none !important; }
+      #page-requisition { display: block !important; }
+      .requisition-sheet { box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; max-width: none !important; width: 100% !important; }
+      .req-table { table-layout: fixed !important; width: 100% !important; margin-bottom: 10px !important; }
+      .req-table th, .req-table td { padding: 3px 5px !important; font-size: 0.78rem !important; line-height: 1.2 !important; overflow-wrap: anywhere; }
+      .req-qty-input { border: none !important; background: transparent !important; text-align: right !important; padding: 0 !important; font-size: 0.78rem !important; }
+      .qty-entered-wrap { border: none !important; background: transparent !important; padding: 0 !important; }
+      .sig-line { height: 24px !important; margin-bottom: 4px !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="loading" class="loading-overlay">
+    <div class="text-center">
+      <div class="spinner-border text-success" role="status"></div>
+      <div class="mt-2 fw-semibold text-secondary">กำลังโหลดข้อมูล...</div>
+    </div>
+  </div>
+
+  <header class="header-sticky py-3 px-3 mb-3">
+    <div class="container">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2">
+          <img src="./icons/icon-192.png" alt="เบิกยาน้ำ" class="app-header-icon" onerror="this.style.display='none'">
+          <div>
+            <h1 class="h5 fw-bold mb-0 d-flex align-items-center gap-2">
+              <span>ระบบเบิก-จ่ายยาน้ำ</span>
+              <span id="runtimeModeBadge" class="mode-badge d-none"></span>
+            </h1>
+            <small class="opacity-75">เวชภัณฑ์เด็ก (เชื่อมต่อ คลังยาน้ำ)</small>
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <ul class="nav nav-pills desktop-nav-pills">
+            <li class="nav-item">
+              <button class="nav-link active" id="tab-stock" onclick="switchPage('stock')">
+                <i class="fa-solid fa-boxes-stacked me-1"></i>คลังยาน้ำ
+              </button>
+            </li>
+            <li class="nav-item">
+              <button class="nav-link" id="tab-req" onclick="switchPage('requisition')">
+                <i class="fa-solid fa-file-invoice me-1"></i>หน้าใบเบิก
+              </button>
+            </li>
+          </ul>
+          <button class="btn btn-outline-light btn-sm rounded-pill px-2 px-md-3 fw-semibold" title="ตั้งค่าการเชื่อมต่อ / วิธีติดตั้งบนมือถือ" onclick="openSettingsModal()">
+            <i class="fa-solid fa-gear"></i>
+          </button>
+          <button class="btn btn-light btn-sm rounded-pill px-2 px-md-3 fw-semibold text-success" title="รีเฟรชข้อมูล" onclick="loadAllData()">
+            <i class="fa-solid fa-rotate-right"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- แถบติดตั้งแอปบนมือถือ -->
+  <div class="container no-print">
+    <div id="installAppBanner" class="alert alert-success d-none d-flex flex-wrap justify-content-between align-items-center gap-2 rounded-3 py-2 px-3 mb-3">
+      <div class="d-flex align-items-center gap-2 small fw-semibold">
+        <img src="./icons/icon-192.png" alt="icon" style="width:28px;height:28px;border-radius:7px;" onerror="this.style.display='none'">
+        <span>ติดตั้งแอป "เบิกยาน้ำ" ลงหน้าจอโทรศัพท์เพื่อเปิดใช้งานได้ทันที</span>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-sm btn-success rounded-pill px-3 fw-semibold" onclick="triggerInstallApp()">
+          <i class="fa-solid fa-mobile-screen-button me-1"></i>ติดตั้งแอป
+        </button>
+        <button type="button" class="btn-close btn-sm" onclick="dismissInstallBanner()"></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div id="alertBox" class="alert d-none alert-dismissible fade show rounded-3" role="alert">
+      <span id="alertMsg"></span>
+      <button type="button" class="btn-close" onclick="hideAlert()"></button>
+    </div>
+
+    <!-- ==================== หน้า 1: คลังยาน้ำ ==================== -->
+    <div id="page-stock">
+      <div class="row g-2 mb-3">
+        <div class="col-6 col-md-3">
+          <div class="kpi-card">
+            <div class="small text-muted">รายการทั้งหมด</div>
+            <div class="kpi-value text-primary" id="kpiTotal">0</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="kpi-card">
+            <div class="small text-muted">สถานะปกติ</div>
+            <div class="kpi-value text-success" id="kpiNormal">0</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="kpi-card">
+            <div class="small text-muted">ต่ำกว่า Min</div>
+            <div class="kpi-value text-warning" id="kpiLow">0</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="kpi-card">
+            <div class="small text-muted">หมดสต็อก</div>
+            <div class="kpi-value text-danger" id="kpiOut">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- แถบยืนยันการแก้คงคลังแบบชุด (โผล่เมื่อมีการแก้ไข) -->
+      <div id="pendingStockBar" class="alert alert-warning d-none d-flex flex-wrap justify-content-between align-items-center gap-2 rounded-3 py-2 px-3 mb-3">
+        <div class="small fw-semibold">
+          <i class="fa-solid fa-pen-to-square me-1"></i>
+          มีการแก้ไขยอดคงคลังค้างไว้ <span id="pendingCount" class="badge bg-dark rounded-pill">0</span> รายการ (ยังไม่ได้บันทึกลงชีต)
+        </div>
+        <div class="d-flex gap-2">
+          <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="discardPendingStockEdits()">
+            ยกเลิกการแก้
+          </button>
+          <button class="btn btn-sm btn-success rounded-pill px-3 fw-semibold" onclick="savePendingStockEdits()">
+            <i class="fa-solid fa-check me-1"></i>ยืนยันบันทึกคงคลัง
+          </button>
+        </div>
+      </div>
+
+      <!-- แถบยืนยันรับยาเข้าคลังแบบชุด -->
+      <div id="pendingReceiptBar" class="alert alert-info d-none d-flex flex-wrap justify-content-between align-items-center gap-2 rounded-3 py-2 px-3 mb-3">
+        <div class="small fw-semibold">
+          <i class="fa-solid fa-truck-ramp-box me-1"></i>
+          ติ๊กเบิกแล้ว <span id="pendingReceiptCount" class="badge bg-primary rounded-pill">0</span> รายการ
+          (รวม <span id="pendingReceiptTotalQty" class="fw-bold">0</span> หน่วย)
+        </div>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="clearBatchQty()">
+            ล้างยอด
+          </button>
+          <button class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold" onclick="submitBatchReceipts()">
+            <i class="fa-solid fa-download me-1"></i>รับเข้าคลังทีเดียว
+          </button>
+        </div>
+      </div>
+
+      <div class="row g-2 mb-3 align-items-center">
+        <div class="col-12 col-md-5">
+          <input type="text" id="searchInput" class="form-control rounded-pill px-3" placeholder="ค้นหารหัสยา หรือ ชื่อเวชภัณฑ์..." oninput="renderTable()">
+        </div>
+        <div class="col-5 col-md-3">
+          <select id="statusFilter" class="form-select rounded-pill px-3" onchange="renderTable()">
+            <option value="ALL">แสดงทุกสถานะ</option>
+            <option value="ต่ำกว่า Min">เฉพาะ: ต่ำกว่า Min</option>
+            <option value="หมดสต็อก">เฉพาะ: หมดสต็อก</option>
+            <option value="ปกติ">เฉพาะ: ปกติ</option>
+          </select>
+        </div>
+        <div class="col-7 col-md-4 d-flex gap-2 justify-content-end">
+          <button type="button" class="btn btn-outline-success btn-sm rounded-pill px-3 py-2 text-nowrap fw-semibold" onclick="sendStockQtyToLine()">
+            <i class="fa-brands fa-line me-1"></i>แจ้งเตือน LINE
+          </button>
+          <button type="button" id="toggleExtraColsBtn" class="btn btn-outline-secondary btn-sm rounded-pill px-2 py-2 text-truncate" onclick="toggleExtraStockCols()">
+            <i class="fa-solid fa-eye me-1"></i>ช่องเพิ่ม
+          </button>
+        </div>
+      </div>
+
+      <div class="card-panel mb-3">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 auto-hide-extra-cols">
+            <thead>
+              <tr>
+                <th class="text-center" style="width:40px;" title="เลือกเบิก / ไม่เบิก">
+                  <input type="checkbox" id="stockSelectAllBox" class="form-check-input" onchange="setAllStockChecked(this.checked)">
+                </th>
+                <th>รหัสยา</th>
+                <th>รายการเวชภัณฑ์</th>
+                <th class="text-end">Min</th>
+                <th class="text-end">คงคลัง</th>
+                <th class="text-center">เบิก</th>
+                <th class="text-center">สถานะ</th>
+                <th class="text-center">หน่วย</th>
+                <th class="text-center">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="inventoryBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="accordion" id="historyAccordion">
+        <div class="accordion-item border-0 rounded-4 overflow-hidden shadow-sm">
+          <h2 class="accordion-header">
+            <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseHistory" onclick="loadHistory()">
+              <i class="fa-solid fa-clock-rotate-left me-2 text-success"></i>ประวัติการเบิก-จ่ายล่าสุด (50 รายการ)
+            </button>
+          </h2>
+          <div id="collapseHistory" class="accordion-collapse collapse" data-bs-parent="#historyAccordion">
+            <div class="accordion-body p-0">
+              <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th>วัน-เวลา</th>
+                      <th>ประเภท</th>
+                      <th>รหัสยา</th>
+                      <th>รายการ</th>
+                      <th class="text-end">จำนวน</th>
+                      <th class="text-end">เดิม → ใหม่</th>
+                      <th>ผู้ทำรายการ</th>
+                      <th>หมายเหตุ</th>
+                    </tr>
+                  </thead>
+                  <tbody id="historyBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== หน้า 2: หน้าใบเบิก ==================== -->
+    <div id="page-requisition" class="d-none">
+      <div class="card-panel p-3 mb-3 no-print">
+        <div class="row g-2 align-items-end mb-2">
+          <div class="col-12 col-md-4">
+            <label class="form-label small fw-semibold mb-1">เลขที่ใบเบิก</label>
+            <input type="text" id="reqDocNo" class="form-control rounded-3" placeholder="เช่น วพ.69/001" oninput="syncReqHeader()" onchange="syncReqHeader()">
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label small fw-semibold mb-1">หน่วยงาน / ผู้เบิก</label>
+            <input type="text" id="reqDept" class="form-control rounded-3" placeholder="เช่น ห้องจ่ายยาผู้ป่วยนอก" oninput="syncReqHeader()" onchange="syncReqHeader()">
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label small fw-semibold mb-1">วันที่ใบเบิก</label>
+            <input type="date" id="reqDate" class="form-control rounded-3" oninput="syncReqHeader()" onchange="syncReqHeader()">
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top">
+          <div class="d-flex flex-wrap align-items-center gap-2 req-btn-group">
+            <button type="button" class="btn btn-outline-success btn-sm rounded-pill px-3" onclick="autoSelectLowStock()">
+              <i class="fa-solid fa-wand-magic-sparkles me-1"></i>เลือกรายการที่ควรเบิก
+            </button>
+            <select id="printOrientation" class="form-select form-select-sm rounded-pill" style="width:auto;" onchange="updatePrintPreview()">
+              <option value="landscape" selected>A4 แนวนอน</option>
+              <option value="portrait">A4 แนวตั้ง</option>
+            </select>
+          </div>
+
+          <div class="d-flex flex-wrap align-items-center gap-2 req-btn-group">
+            <button type="button" class="btn btn-primary btn-sm rounded-pill px-3" onclick="exportToRequisitionSheet('pdf')">
+              <i class="fa-solid fa-file-pdf me-1"></i>ส่งออกชีท &amp; PDF
+            </button>
+            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3" onclick="exportToRequisitionSheet('sheet')">
+              <i class="fa-solid fa-table me-1"></i>เปิดชีทใบเบิก
+            </button>
+            <button type="button" class="btn btn-outline-success btn-sm rounded-pill px-3" onclick="sendSelectedRequisitionToLine()">
+              <i class="fa-brands fa-line me-1"></i>แจ้งเตือน LINE
+            </button>
+            <button type="button" class="btn btn-success btn-sm rounded-pill px-3" onclick="printRequisition()">
+              <i class="fa-solid fa-print me-1"></i>พิมพ์
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="requisition-sheet">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 no-print">
+          <div class="small text-muted">
+            เลือกแล้ว <strong id="reqSelectedCount" class="text-success">0</strong> / <span id="reqTotalCount">0</span> รายการ
+          </div>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="setAllReqChecked(true)">
+              <i class="fa-solid fa-check-double me-1"></i>เลือกทั้งหมด
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="setAllReqChecked(false)">
+              <i class="fa-regular fa-square me-1"></i>ไม่เลือกทั้งหมด
+            </button>
+          </div>
+        </div>
+
+        <div class="text-center mb-3">
+          <h2 class="h4 fw-bold mb-1">ใบเบิกเวชภัณฑ์ (ยาน้ำ)</h2>
+          <div class="small text-muted">
+            เลขที่ใบเบิก: <strong id="printDocNo">-</strong> &nbsp;|&nbsp;
+            หน่วยงานผู้เบิก: <strong id="printDept">-</strong> &nbsp;|&nbsp;
+            วันที่: <strong id="printDate">-</strong>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table req-table align-middle mb-3">
+            <thead>
+              <tr>
+                <th class="text-center no-print" style="width:54px;">
+                  <input type="checkbox" id="reqSelectAllBox" class="form-check-input" title="เลือกทั้งหมด / ไม่เลือกทั้งหมด" onchange="setAllReqChecked(this.checked)">
+                </th>
+                <th class="text-center" style="width:52px;">ลำดับ</th>
+                <th style="width:105px;">รหัสยา</th>
+                <th>รายการเวชภัณฑ์</th>
+                <th class="text-center" style="width:90px;">หน่วย</th>
+                <th class="text-end" style="width:75px;">Min</th>
+                <th class="text-end" style="width:85px;">คงคลัง</th>
+                <th class="text-end" style="width:130px;">จำนวนเบิก</th>
+                <th style="width:160px;">หมายเหตุ</th>
+              </tr>
+            </thead>
+            <tbody id="reqBody"></tbody>
+          </table>
+        </div>
+
+        <div class="row text-center mt-4 pt-2">
+          <div class="col-4">
+            <div class="sig-line"></div>
+            <div class="small fw-semibold">ผู้เบิกเวชภัณฑ์</div>
+            <div class="small text-muted">วันที่ ......./......./.......</div>
+          </div>
+          <div class="col-4">
+            <div class="sig-line"></div>
+            <div class="small fw-semibold">ผู้ตรวจสอบคลังยา</div>
+            <div class="small text-muted">วันที่ ......./......./.......</div>
+          </div>
+          <div class="col-4">
+            <div class="sig-line"></div>
+            <div class="small fw-semibold">ผู้อนุมัติการเบิก</div>
+            <div class="small text-muted">วันที่ ......./......./.......</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="watermark">...wangskr...</div>
+  </div>
+
+  <!-- แถบเมนูด้านล่างสำหรับโทรศัพท์มือถือ -->
+  <nav class="mobile-bottom-nav no-print" aria-label="เมนูมือถือ">
+    <button type="button" class="mnav-btn active" id="mnav-stock" onclick="switchPage('stock')">
+      <i class="fa-solid fa-boxes-stacked"></i>
+      <span>คลังยาน้ำ</span>
+    </button>
+    <button type="button" class="mnav-btn" id="mnav-req" onclick="switchPage('requisition')">
+      <i class="fa-solid fa-file-invoice"></i>
+      <span>ใบเบิก</span>
+    </button>
+    <button type="button" class="mnav-btn" id="mnav-history" onclick="openMobileHistory()">
+      <i class="fa-solid fa-clock-rotate-left"></i>
+      <span>ประวัติ</span>
+    </button>
+    <button type="button" class="mnav-btn" id="mnav-settings" onclick="openSettingsModal()">
+      <i class="fa-solid fa-mobile-screen-button"></i>
+      <span>แอป/ตั้งค่า</span>
+    </button>
+  </nav>
+
+  <!-- Modal ตั้งค่าการเชื่อมต่อ & วิธีติดตั้งบนมือถือ -->
+  <div class="modal fade" id="settingsModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content rounded-4 border-0">
+        <div class="modal-header border-0 pb-0">
+          <h5 class="modal-title fw-bold d-flex align-items-center gap-2">
+            <img src="./icons/icon-192.png" alt="icon" style="width:28px;height:28px;border-radius:7px;" onerror="this.style.display='none'">
+            <span>ตั้งค่าแอป &amp; ติดตั้งบนมือถือ</span>
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div id="gasApiSection">
+            <label class="form-label fw-semibold small mb-1">ลิงก์เชื่อมต่อ Google Apps Script Web App (URL)</label>
+            <input type="url" id="gasApiUrlInput" class="form-control form-control-sm rounded-3 mb-2" placeholder="https://script.google.com/macros/s/.../exec">
+            <div class="small text-muted mb-2" id="gasApiStatusText">
+              หากเปิดแอปจากหน้ามือถือโดยตรง สามารถวางลิงก์ Web App จาก Google Apps Script เพื่อดึงข้อมูลจริงจาก Google Sheets หรือเว้นว่างไว้เพื่อใช้งานโหมดทดลอง (Local)
+            </div>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+              <button type="button" class="btn btn-sm btn-primary rounded-pill px-3" onclick="saveGasApiUrl()">
+                <i class="fa-solid fa-link me-1"></i>บันทึกและเชื่อมต่อ
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="clearGasApiUrl()">
+                ใช้โหมดทดลอง (Local)
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3" onclick="resetDemoData()">
+                รีเซ็ตข้อมูลทดลอง
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-light rounded-3 p-3 small">
+            <div class="fw-bold mb-2"><i class="fa-solid fa-mobile-screen-button text-success me-1"></i>วิธีเพิ่มไอคอนแอปลงหน้าจอโทรศัพท์</div>
+            <div class="mb-2">
+              <strong>iPhone / iPad (Safari):</strong> กดปุ่มแชร์ <i class="fa-solid fa-arrow-up-from-bracket text-primary"></i> ด้านล่าง → เลือก <strong>"เพิ่มไปยังหน้าจอโฮม"</strong> (Add to Home Screen) → กดเพิ่ม
+            </div>
+            <div class="mb-2">
+              <strong>Android (Chrome):</strong> กดเมนูจุด 3 จุด <strong>⋮</strong> มุมขวาบน → เลือก <strong>"เพิ่มลงในหน้าจอหลัก"</strong> หรือ <strong>"ติดตั้งแอป"</strong>
+            </div>
+            <button type="button" id="modalInstallBtn" class="btn btn-sm btn-success rounded-pill px-3 d-none mt-1" onclick="triggerInstallApp()">
+              <i class="fa-solid fa-download me-1"></i>ติดตั้งแอปลงเครื่องตอนนี้
+            </button>
+          </div>
+        </div>
+        <div class="modal-footer border-0 pt-0">
+          <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">ปิด</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal แก้ไขรายการ -->
+  <div class="modal fade" id="editItemModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content rounded-4 border-0">
+        <div class="modal-header border-0 pb-0">
+          <h5 class="modal-title fw-bold"><i class="fa-solid fa-pen-to-square me-2 text-primary"></i>แก้ไขรายการเวชภัณฑ์</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form id="editItemForm" onsubmit="handleEditItemSubmit(event)">
+          <div class="modal-body">
+            <input type="hidden" id="editRowNumber">
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold">รหัสยา</label>
+              <input type="text" id="editCode" class="form-control rounded-3" required>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold">รายการเวชภัณฑ์ <span class="text-danger">*</span></label>
+              <input type="text" id="editName" class="form-control rounded-3" required>
+            </div>
+
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label class="form-label fw-semibold">หน่วยนับ</label>
+                <input type="text" id="editUnit" class="form-control rounded-3" placeholder="เช่น ขวด">
+              </div>
+              <div class="col-6">
+                <label class="form-label fw-semibold">Min</label>
+                <input type="number" id="editMin" class="form-control rounded-3" min="0" required>
+              </div>
+            </div>
+
+            <div class="form-check">
+              <input type="checkbox" class="form-check-input" id="editActive" checked>
+              <label class="form-check-label small" for="editActive">เปิดใช้งานรายการนี้ในคลัง</label>
+            </div>
+          </div>
+          <div class="modal-footer border-0 pt-0">
+            <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">ยกเลิก</button>
+            <button type="submit" class="btn btn-primary rounded-pill px-4">บันทึกการแก้ไข</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    let allItems = [];
+    let reqState = {};
+    let draftBatchQty = {};
+    let draftTouched = {};
+    let pendingStockEdits = {};
+    let editItemModalObj;
+    let settingsModalObj;
+    let deferredInstallPrompt = null;
+    let extraColsMode = localStorage.getItem('extraColsMode') || 'auto';
+
+    const STORAGE_KEYS = {
+      gasUrl: 'liquidMed_gasApiUrl',
+      demoItems: 'liquidMed_demoItems',
+      demoHistory: 'liquidMed_demoHistory'
+    };
+
+    const isGasRuntime = (typeof google !== 'undefined' && google.script && google.script.run);
+
+    function getGasApiUrl() {
+      return (localStorage.getItem(STORAGE_KEYS.gasUrl) || '').trim();
+    }
+
+    function getRuntimeMode() {
+      if (isGasRuntime) return 'gas';
+      if (getGasApiUrl()) return 'api';
+      return 'demo';
+    }
+
+    function updateRuntimeBadge() {
+      const badge = document.getElementById('runtimeModeBadge');
+      const statusText = document.getElementById('gasApiStatusText');
+      const apiSection = document.getElementById('gasApiSection');
+      const mode = getRuntimeMode();
+      if (badge) {
+        if (mode === 'gas') {
+          badge.textContent = 'Google Sheets';
+          badge.classList.remove('d-none');
+        } else if (mode === 'api') {
+          badge.textContent = 'เชื่อมต่อชีต';
+          badge.classList.remove('d-none');
+        } else {
+          badge.textContent = 'โหมดทดลอง';
+          badge.classList.remove('d-none');
+        }
+      }
+      if (apiSection && mode === 'gas') {
+        apiSection.classList.add('d-none');
+      }
+      if (statusText) {
+        if (mode === 'api') {
+          statusText.innerHTML = '<span class="text-success fw-semibold"><i class="fa-solid fa-circle-check me-1"></i>กำลังเชื่อมต่อ Google Sheets ผ่าน Web App URL</span>';
+        } else {
+          statusText.textContent = 'วางลิงก์ Web App จาก Google Apps Script เพื่อเชื่อมต่อ Google Sheets จริง หรือเว้นว่างไว้เพื่อใช้งานโหมดทดลอง (Local)';
+        }
+      }
+    }
+
+    function getDefaultDemoItems() {
+      const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
+      const raw = [
+        { rowNumber: 2, no: '1', code: 'SYR-001', name: 'Paracetamol Syrup 120mg/5ml', category: 'ยาลดไข้', unit: 'ขวด', min: 20, stock: 12, lastUpdated: now },
+        { rowNumber: 3, no: '2', code: 'SYR-002', name: 'Ibuprofen Suspension 100mg/5ml', category: 'ยาลดไข้/อักเสบ', unit: 'ขวด', min: 15, stock: 18, lastUpdated: now },
+        { rowNumber: 4, no: '3', code: 'SYR-003', name: 'Cetirizine Syrup 5mg/5ml', category: 'ยาแก้แพ้', unit: 'ขวด', min: 12, stock: 0, lastUpdated: now },
+        { rowNumber: 5, no: '4', code: 'SYR-004', name: 'Bromhexine Elixir 4mg/5ml', category: 'ยาละลายเสมหะ', unit: 'ขวด', min: 10, stock: 6, lastUpdated: now },
+        { rowNumber: 6, no: '5', code: 'SYR-005', name: 'Amoxicillin Suspension 125mg/5ml', category: 'ยาปฏิชีวนะ', unit: 'ขวด', min: 15, stock: 15, lastUpdated: now },
+        { rowNumber: 7, no: '6', code: 'SYR-006', name: 'Salbutamol Syrup 2mg/5ml', category: 'ยาขยายหลอดลม', unit: 'ขวด', min: 10, stock: 4, lastUpdated: now }
+      ];
+      return raw.map(recalcDemoStatus);
+    }
+
+    function recalcDemoStatus(item) {
+      const stock = Number(item.stock) || 0;
+      const min = Number(item.min) || 0;
+      const status = stock <= 0 ? 'หมดสต็อก' : (stock < min ? 'ต่ำกว่า Min' : 'ปกติ');
+      const toOrder = Math.max(0, min - stock);
+      return { ...item, stock, min, toOrder, status };
+    }
+
+    function loadDemoItems() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEYS.demoItems);
+        if (saved) return JSON.parse(saved).map(recalcDemoStatus);
+      } catch (e) {}
+      const init = getDefaultDemoItems();
+      localStorage.setItem(STORAGE_KEYS.demoItems, JSON.stringify(init));
+      return init;
+    }
+
+    function saveDemoItems(items) {
+      localStorage.setItem(STORAGE_KEYS.demoItems, JSON.stringify(items.map(recalcDemoStatus)));
+    }
+
+    function loadDemoHistory() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEYS.demoHistory);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+      return [];
+    }
+
+    function appendDemoHistory(entry) {
+      const hist = loadDemoHistory();
+      hist.unshift(entry);
+      localStorage.setItem(STORAGE_KEYS.demoHistory, JSON.stringify(hist.slice(0, 50)));
+    }
+
+    function nowThaiTimestamp() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function handleDemoAction(fnName, payload) {
+      const items = loadDemoItems();
+      const ts = nowThaiTimestamp();
+
+      if (fnName === 'getInventoryData') return items;
+      if (fnName === 'getHistoryData') return loadDemoHistory();
+
+      if (fnName === 'batchAdjustStock') {
+        const updates = Array.isArray(payload?.updates) ? payload.updates : [];
+        let savedCount = 0;
+        updates.forEach(u => {
+          const idx = items.findIndex(i => i.rowNumber === Number(u.rowNumber));
+          if (idx === -1) return;
+          const oldStock = items[idx].stock;
+          const newStock = Number(u.newStock);
+          if (newStock === oldStock) return;
+          const diff = newStock - oldStock;
+          items[idx] = recalcDemoStatus({ ...items[idx], stock: newStock, lastUpdated: ts });
+          appendDemoHistory({
+            timestamp: ts,
+            type: diff > 0 ? 'ปรับเพิ่มคงคลัง' : 'ปรับลดคงคลัง',
+            code: items[idx].code,
+            name: items[idx].name,
+            qty: Math.abs(diff),
+            unit: items[idx].unit,
+            oldStock,
+            newStock,
+            requester: 'โหมดทดลอง (Local)',
+            note: 'บันทึกแบบชุด'
+          });
+          savedCount++;
+        });
+        saveDemoItems(items);
+        return { success: true, count: savedCount, message: `บันทึกยอดคงคลังเรียบร้อยแล้ว ${savedCount} รายการ (โหมดทดลอง)` };
+      }
+
+      if (fnName === 'batchReceiveStock') {
+        const receipts = Array.isArray(payload?.receipts) ? payload.receipts : [];
+        let savedCount = 0;
+        receipts.forEach(r => {
+          const idx = items.findIndex(i => i.rowNumber === Number(r.rowNumber));
+          const qty = Number(r.qty) || 0;
+          if (idx === -1 || qty <= 0) return;
+          const oldStock = items[idx].stock;
+          const newStock = oldStock + qty;
+          items[idx] = recalcDemoStatus({ ...items[idx], stock: newStock, lastUpdated: ts });
+          appendDemoHistory({
+            timestamp: ts,
+            type: 'รับเข้า',
+            code: items[idx].code,
+            name: items[idx].name,
+            qty,
+            unit: items[idx].unit,
+            oldStock,
+            newStock,
+            requester: payload?.requester || 'รับเข้าแบบชุด',
+            note: payload?.note || 'โหมดทดลอง (Local)'
+          });
+          savedCount++;
+        });
+        saveDemoItems(items);
+        return { success: true, count: savedCount, message: `รับยาเข้าคลังเรียบร้อยแล้ว ${savedCount} รายการ (โหมดทดลอง)` };
+      }
+
+      if (fnName === 'updateInventoryItem') {
+        const idx = items.findIndex(i => i.rowNumber === Number(payload?.rowNumber));
+        if (idx === -1) throw new Error('ไม่พบรายการที่ต้องการแก้ไข');
+        if (payload?.isActive === false) {
+          items.splice(idx, 1);
+        } else {
+          items[idx] = recalcDemoStatus({
+            ...items[idx],
+            code: payload.code,
+            name: payload.name,
+            unit: payload.unit,
+            min: Number(payload.min) || 0,
+            lastUpdated: ts
+          });
+        }
+        saveDemoItems(items);
+        return { success: true, message: `แก้ไขรายการ "${payload.name || payload.code}" เรียบร้อยแล้ว (โหมดทดลอง)` };
+      }
+
+      if (fnName === 'deleteInventoryItem') {
+        const idx = items.findIndex(i => i.rowNumber === Number(payload?.rowNumber));
+        if (idx === -1) throw new Error('ไม่พบรายการที่ต้องการลบ');
+        const name = items[idx].name;
+        items.splice(idx, 1);
+        saveDemoItems(items);
+        return { success: true, message: `ซ่อน/ปิดใช้งานรายการ "${name}" เรียบร้อยแล้ว (โหมดทดลอง)` };
+      }
+
+      if (fnName === 'sendRequisitionToLine') {
+        throw new Error('โหมดทดลองยังไม่ได้เชื่อมต่อ LINE — กรุณาตั้งค่า Web App URL จาก Google Apps Script ในเมนู "แอป/ตั้งค่า"');
+      }
+
+      if (fnName === 'exportRequisitionToSheet') {
+        throw new Error('โหมดทดลองไม่สามารถส่งออกไปยัง Google Sheets ได้ — กรุณาใช้ปุ่ม "พิมพ์" หรือเชื่อมต่อ Web App URL ในเมนู "แอป/ตั้งค่า"');
+      }
+
+      throw new Error('ไม่รู้จักคำสั่ง: ' + fnName);
+    }
+
+    function callBackend(fnName, payload, onSuccess, onFailure) {
+      const mode = getRuntimeMode();
+      if (mode === 'gas') {
+        const runner = google.script.run
+          .withSuccessHandler(onSuccess)
+          .withFailureHandler(onFailure || (err => {
+            showLoading(false);
+            showAlert(err.message || 'เกิดข้อผิดพลาด', false);
+          }));
+        if (payload === undefined) runner[fnName]();
+        else runner[fnName](payload);
+        return;
+      }
+
+      if (mode === 'api') {
+        const url = getGasApiUrl();
+        fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: fnName, payload: payload ?? {} })
+        })
+          .then(res => res.json())
+          .then(json => {
+            if (!json || json.ok === false) {
+              throw new Error((json && json.error) || 'ไม่สามารถติดต่อ Google Apps Script ได้');
+            }
+            if (onSuccess) onSuccess(json.data);
+          })
+          .catch(err => {
+            if (onFailure) onFailure(err);
+            else {
+              showLoading(false);
+              showAlert(err.message || 'เชื่อมต่อไม่สำเร็จ', false);
+            }
+          });
+        return;
+      }
+
+      // Demo / Local Mode
+      setTimeout(() => {
+        try {
+          const result = handleDemoAction(fnName, payload);
+          if (onSuccess) onSuccess(result);
+        } catch (err) {
+          if (onFailure) onFailure(err);
+          else {
+            showLoading(false);
+            showAlert(err.message || 'เกิดข้อผิดพลาด', false);
+          }
+        }
+      }, 80);
+    }
+
+    function openSettingsModal() {
+      const input = document.getElementById('gasApiUrlInput');
+      if (input) input.value = getGasApiUrl();
+      updateRuntimeBadge();
+      if (settingsModalObj) settingsModalObj.show();
+    }
+
+    function saveGasApiUrl() {
+      const url = (document.getElementById('gasApiUrlInput')?.value || '').trim();
+      if (url && !/^https:\/\/script\.google\.com\//.test(url)) {
+        showAlert('กรุณากรอกลิงก์ Web App ที่ขึ้นต้นด้วย https://script.google.com/', false);
+        return;
+      }
+      if (url) localStorage.setItem(STORAGE_KEYS.gasUrl, url);
+      else localStorage.removeItem(STORAGE_KEYS.gasUrl);
+      updateRuntimeBadge();
+      if (settingsModalObj) settingsModalObj.hide();
+      showAlert(url ? 'บันทึกลิงก์เชื่อมต่อแล้ว กำลังโหลดข้อมูล...' : 'สลับเป็นโหมดทดลอง (Local) แล้ว', true);
+      loadAllData();
+    }
+
+    function clearGasApiUrl() {
+      localStorage.removeItem(STORAGE_KEYS.gasUrl);
+      const input = document.getElementById('gasApiUrlInput');
+      if (input) input.value = '';
+      updateRuntimeBadge();
+      if (settingsModalObj) settingsModalObj.hide();
+      showAlert('สลับเป็นโหมดทดลอง (Local) เรียบร้อยแล้ว', true);
+      loadAllData();
+    }
+
+    function resetDemoData() {
+      localStorage.removeItem(STORAGE_KEYS.demoItems);
+      localStorage.removeItem(STORAGE_KEYS.demoHistory);
+      if (settingsModalObj) settingsModalObj.hide();
+      showAlert('รีเซ็ตข้อมูลทดลองกลับเป็นค่าเริ่มต้นแล้ว', true);
+      loadAllData();
+    }
+
+    function openMobileHistory() {
+      switchPage('stock');
+      const collapseEl = document.getElementById('collapseHistory');
+      if (collapseEl) {
+        const bsCollapse = bootstrap.Collapse.getOrCreateInstance(collapseEl, { toggle: false });
+        bsCollapse.show();
+        loadHistory();
+        setTimeout(() => {
+          document.getElementById('historyAccordion')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 150);
+      }
+      document.querySelectorAll('.mobile-bottom-nav .mnav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('mnav-history')?.classList.add('active');
+    }
+
+    function triggerInstallApp() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        deferredInstallPrompt.userChoice.finally(() => {
+          deferredInstallPrompt = null;
+          document.getElementById('installAppBanner')?.classList.add('d-none');
+          document.getElementById('modalInstallBtn')?.classList.add('d-none');
+        });
+      } else {
+        openSettingsModal();
+      }
+    }
+
+    function dismissInstallBanner() {
+      document.getElementById('installAppBanner')?.classList.add('d-none');
+      sessionStorage.setItem('installBannerDismissed', '1');
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (!sessionStorage.getItem('installBannerDismissed')) {
+        document.getElementById('installAppBanner')?.classList.remove('d-none');
+      }
+      document.getElementById('modalInstallBtn')?.classList.remove('d-none');
+    });
+
+    if ('serviceWorker' in navigator && !isGasRuntime) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      editItemModalObj = new bootstrap.Modal(document.getElementById('editItemModal'));
+      settingsModalObj = new bootstrap.Modal(document.getElementById('settingsModal'));
+      updateRuntimeBadge();
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('reqDate').value = today;
+      ['reqDocNo', 'reqDept', 'reqDate'].forEach(id => {
+        document.getElementById(id).addEventListener('input', syncReqHeader);
+      });
+      syncReqHeader();
+      updatePrintPreview();
+      applyExtraStockColsState();
+      loadAllData();
+    });
+
+    function isNarrowScreen() {
+      return window.matchMedia('(max-width: 767.98px)').matches;
+    }
+
+    function applyExtraStockColsState() {
+      const table = document.querySelector('#page-stock .card-panel table');
+      const btn = document.getElementById('toggleExtraColsBtn');
+      if (!table) return;
+
+      table.classList.remove('auto-hide-extra-cols', 'force-show-extra-cols', 'force-hide-extra-cols');
+
+      let currentlyHidden;
+      if (extraColsMode === 'auto') {
+        table.classList.add('auto-hide-extra-cols');
+        currentlyHidden = isNarrowScreen();
+      } else if (extraColsMode === 'show') {
+        table.classList.add('force-show-extra-cols');
+        currentlyHidden = false;
+      } else {
+        table.classList.add('force-hide-extra-cols');
+        currentlyHidden = true;
+      }
+
+      if (btn) {
+        const isMobile = isNarrowScreen();
+        const label = currentlyHidden
+          ? (isMobile ? 'ช่องเพิ่ม' : 'แสดงช่องเพิ่ม')
+          : (isMobile ? 'ซ่อนเพิ่ม' : 'ซ่อนช่องเพิ่ม');
+        btn.innerHTML = currentlyHidden
+          ? `<i class="fa-solid fa-eye me-1"></i>${label}`
+          : `<i class="fa-solid fa-eye-slash me-1"></i>${label}`;
+        btn.title = currentlyHidden
+          ? 'แสดง รหัสยา / Min / หน่วย / จัดการ'
+          : 'ซ่อน รหัสยา / Min / หน่วย / จัดการ';
+      }
+    }
+
+    function toggleExtraStockCols() {
+      const currentlyHidden = extraColsMode === 'auto'
+        ? isNarrowScreen()
+        : extraColsMode === 'hide';
+
+      extraColsMode = currentlyHidden ? 'show' : 'hide';
+      localStorage.setItem('extraColsMode', extraColsMode);
+      applyExtraStockColsState();
+    }
+
+    window.addEventListener('resize', applyExtraStockColsState);
+
+    function calcSuggestedOrder(minVal, stockVal, sheetOrderVal) {
+      const m = Number(minVal) || 0;
+      const s = Number(stockVal) || 0;
+      const sheetOrder = Number(sheetOrderVal) || 0;
+      const diff = Math.max(0, m - s);
+      return sheetOrder > 0 ? sheetOrder : diff;
+    }
+
+    function getEffectiveMin(item) {
+      return Number(item.min) || 0;
+    }
+
+    function getEffectiveStock(item) {
+      if (Object.prototype.hasOwnProperty.call(pendingStockEdits, item.rowNumber)) {
+        return Number(pendingStockEdits[item.rowNumber]) || 0;
+      }
+      return Number(item.stock) || 0;
+    }
+
+    function getWithdrawQtyForItem(item) {
+      const stockVal = getEffectiveStock(item);
+      const minVal = getEffectiveMin(item);
+      const fallback = calcSuggestedOrder(minVal, stockVal, item.toOrder);
+      if (draftBatchQty[item.rowNumber] !== undefined && draftBatchQty[item.rowNumber] !== '') {
+        return Number(draftBatchQty[item.rowNumber]) || 0;
+      }
+      return fallback;
+    }
+
+    function isStockChecked(rowNumber) {
+      return Boolean(reqState[rowNumber]?.checked);
+    }
+
+    function toggleStockCheck(rowNumber, checked) {
+      const item = allItems.find(i => i.rowNumber === rowNumber);
+      const fallbackQty = item ? getWithdrawQtyForItem(item) : 0;
+      reqState[rowNumber] = {
+        ...(reqState[rowNumber] || { qty: fallbackQty, note: '' }),
+        checked: Boolean(checked)
+      };
+      const rowEl = document.getElementById(`stockRow-${rowNumber}`);
+      if (rowEl) rowEl.classList.toggle('row-unchecked', !checked);
+      syncStockSelectAllBox();
+      updatePendingReceiptBar();
+      syncReqSelectionSummary();
+    }
+
+    function setAllStockChecked(checked) {
+      allItems.forEach(item => {
+        const fallbackQty = getWithdrawQtyForItem(item);
+        reqState[item.rowNumber] = {
+          ...(reqState[item.rowNumber] || { qty: fallbackQty, note: '' }),
+          checked: Boolean(checked)
+        };
+      });
+      renderTable();
+      syncReqSelectionSummary();
+    }
+
+    function syncStockSelectAllBox() {
+      const total = allItems.length;
+      const selected = allItems.filter(item => isStockChecked(item.rowNumber)).length;
+      const box = document.getElementById('stockSelectAllBox');
+      if (box) {
+        box.checked = total > 0 && selected === total;
+        box.indeterminate = selected > 0 && selected < total;
+      }
+    }
+
+    function isQtyMarked(rowNumber, value) {
+      const num = Number(value) || 0;
+      return Boolean(draftTouched[rowNumber]) || num > 0;
+    }
+
+    function syncQtyRowIndicator(rowNumber, value) {
+      const wrap = document.getElementById(`qtyWrap-${rowNumber}`);
+      const input = document.getElementById(`qtyInput-${rowNumber}`);
+      const marked = isQtyMarked(rowNumber, value);
+      if (wrap) wrap.classList.toggle('is-entered', marked);
+      if (input) input.classList.toggle('is-entered', marked);
+    }
+
+    function syncReqQtyIndicator(rowNumber, value) {
+      const wrap = document.getElementById(`reqQtyWrap-${rowNumber}`);
+      const input = document.getElementById(`reqQtyInput-${rowNumber}`);
+      const marked = isQtyMarked(rowNumber, value);
+      if (wrap) wrap.classList.toggle('is-entered', marked);
+      if (input) input.classList.toggle('is-entered', marked);
+    }
+
+    function switchPage(page) {
+      const isStock = page === 'stock';
+      document.getElementById('page-stock').classList.toggle('d-none', !isStock);
+      document.getElementById('page-requisition').classList.toggle('d-none', isStock);
+      document.getElementById('tab-stock').classList.toggle('active', isStock);
+      document.getElementById('tab-req').classList.toggle('active', !isStock);
+      document.querySelectorAll('.mobile-bottom-nav .mnav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(isStock ? 'mnav-stock' : 'mnav-req')?.classList.add('active');
+      if (!isStock) renderRequisitionTable();
+      else renderTable();
+    }
+
+    function syncReqHeader() {
+      document.getElementById('printDocNo').textContent = document.getElementById('reqDocNo').value.trim() || '-';
+      document.getElementById('printDept').textContent = document.getElementById('reqDept').value.trim() || '-';
+      document.getElementById('printDate').textContent = document.getElementById('reqDate').value || '-';
+    }
+
+    function updatePrintPreview() {
+      const orient = document.getElementById('printOrientation').value;
+      const sheet = document.querySelector('.requisition-sheet');
+      if (!sheet) return;
+      sheet.classList.toggle('print-portrait', orient === 'portrait');
+    }
+
+    function printRequisition() {
+      const orient = document.getElementById('printOrientation').value;
+      let styleTag = document.getElementById('dynamicPrintStyle');
+      if (!styleTag) {
+        styleTag = document.createElement('style');
+        styleTag.id = 'dynamicPrintStyle';
+        document.head.appendChild(styleTag);
+      }
+
+      const isPortrait = orient === 'portrait';
+      styleTag.textContent = `
+        @media print {
+          @page { size: A4 ${orient}; margin: ${isPortrait ? '6mm' : '7mm'}; }
+          .req-table th, .req-table td {
+            padding: ${isPortrait ? '2.5px 4px' : '3px 5px'} !important;
+            font-size: ${isPortrait ? '0.7rem' : '0.78rem'} !important;
+          }
+          .req-qty-input {
+            font-size: ${isPortrait ? '0.7rem' : '0.78rem'} !important;
+          }
+        }
+      `;
+      updatePrintPreview();
+      window.print();
+    }
+
+    function showLoading(show) {
+      document.getElementById('loading').classList.toggle('d-none', !show);
+    }
+
+    function showAlert(msg, isSuccess = true) {
+      const box = document.getElementById('alertBox');
+      box.className = `alert alert-dismissible fade show rounded-3 ${isSuccess ? 'alert-success' : 'alert-danger'}`;
+      document.getElementById('alertMsg').textContent = msg;
+      box.classList.remove('d-none');
+    }
+
+    function hideAlert() {
+      document.getElementById('alertBox').classList.add('d-none');
+    }
+
+    function sendStockQtyToLine() {
+      const items = allItems
+        .filter(item => isStockChecked(item.rowNumber))
+        .map(item => {
+          const qty = getWithdrawQtyForItem(item);
+          const st = reqState[item.rowNumber] || {};
+          return {
+            code: item.code,
+            name: item.name,
+            unit: item.unit,
+            qty,
+            note: st.note || ''
+          };
+        })
+        .filter(it => it.qty > 0);
+
+      if (items.length === 0) {
+        showAlert('กรุณาติ๊กเลือกรายการที่ต้องการเบิกและระบุจำนวนมากกว่า 0 ก่อนแจ้งเตือน LINE', false);
+        return;
+      }
+
+      const payload = {
+        docNo: document.getElementById('reqDocNo')?.value.trim() || '',
+        dept: document.getElementById('reqDept')?.value.trim() || '',
+        docDate: document.getElementById('reqDate')?.value || new Date().toISOString().split('T')[0],
+        items
+      };
+
+      showLoading(true);
+      callBackend(
+        'sendRequisitionToLine',
+        payload,
+        res => {
+          showLoading(false);
+          showAlert(res.message || `ส่งรายการเบิก ${items.length} รายการเข้า LINE เรียบร้อยแล้ว`, true);
+        },
+        err => {
+          showLoading(false);
+          showAlert(err.message || 'ส่ง LINE ไม่สำเร็จ', false);
+        }
+      );
+    }
+
+    function sendSelectedRequisitionToLine() {
+      const items = allItems
+        .filter(item => reqState[item.rowNumber]?.checked)
+        .map(item => {
+          const st = reqState[item.rowNumber] || {};
+          const qty = st.qty !== undefined ? Number(st.qty) || 0 : getWithdrawQtyForItem(item);
+          return {
+            code: item.code,
+            name: item.name,
+            unit: item.unit,
+            qty,
+            note: st.note || ''
+          };
+        });
+
+      if (items.length === 0) {
+        showAlert('กรุณาติ๊กเลือกรายการยาในหน้าใบเบิกอย่างน้อย 1 รายการก่อนส่ง LINE', false);
+        return;
+      }
+
+      const payload = {
+        docNo: document.getElementById('reqDocNo').value.trim(),
+        dept: document.getElementById('reqDept').value.trim(),
+        docDate: document.getElementById('reqDate').value,
+        items
+      };
+
+      showLoading(true);
+      callBackend(
+        'sendRequisitionToLine',
+        payload,
+        res => {
+          showLoading(false);
+          showAlert(res.message || 'ส่งรายการที่เลือกเข้า LINE เรียบร้อยแล้ว', true);
+        },
+        err => {
+          showLoading(false);
+          showAlert(err.message || 'ส่ง LINE ไม่สำเร็จ', false);
+        }
+      );
+    }
+
+    function updatePendingStockBar() {
+      const count = Object.keys(pendingStockEdits).length;
+      const bar = document.getElementById('pendingStockBar');
+      const badge = document.getElementById('pendingCount');
+      if (!bar || !badge) return;
+      badge.textContent = count;
+      bar.classList.toggle('d-none', count === 0);
+    }
+
+    function updatePendingReceiptBar() {
+      const selectedEntries = allItems
+        .filter(item => isStockChecked(item.rowNumber))
+        .map(item => getWithdrawQtyForItem(item))
+        .filter(qty => qty > 0);
+      const count = selectedEntries.length;
+      const totalQty = selectedEntries.reduce((sum, qty) => sum + qty, 0);
+
+      const bar = document.getElementById('pendingReceiptBar');
+      const countEl = document.getElementById('pendingReceiptCount');
+      const totalEl = document.getElementById('pendingReceiptTotalQty');
+      if (!bar || !countEl || !totalEl) return;
+
+      countEl.textContent = count;
+      totalEl.textContent = totalQty.toLocaleString();
+      bar.classList.toggle('d-none', count === 0);
+    }
+
+    function handleBatchQtyInput(rowNumber, value) {
+      draftBatchQty[rowNumber] = value;
+      draftTouched[rowNumber] = true;
+      const numQty = Number(value) || 0;
+      const autoChecked = numQty > 0;
+
+      reqState[rowNumber] = {
+        ...(reqState[rowNumber] || { note: '' }),
+        checked: autoChecked,
+        qty: numQty
+      };
+
+      const rowEl = document.getElementById(`stockRow-${rowNumber}`);
+      const chkEl = rowEl ? rowEl.querySelector('input[type="checkbox"]') : null;
+      if (chkEl) chkEl.checked = autoChecked;
+      if (rowEl) rowEl.classList.toggle('row-unchecked', !autoChecked);
+
+      syncQtyRowIndicator(rowNumber, value);
+      syncStockSelectAllBox();
+      updatePendingReceiptBar();
+      syncReqSelectionSummary();
+    }
+
+    function clearBatchQty() {
+      draftTouched = {};
+      draftBatchQty = {};
+      allItems.forEach(item => {
+        reqState[item.rowNumber] = {
+          ...(reqState[item.rowNumber] || { note: '' }),
+          checked: false,
+          qty: 0
+        };
+      });
+      updatePendingReceiptBar();
+      renderTable();
+      syncReqSelectionSummary();
+      showAlert('ล้างยอดในช่องเบิกแล้ว', true);
+    }
+
+    function submitBatchReceipts() {
+      const receipts = allItems
+        .filter(item => isStockChecked(item.rowNumber))
+        .map(item => ({ rowNumber: item.rowNumber, qty: getWithdrawQtyForItem(item) }))
+        .filter(r => r.qty > 0);
+
+      if (receipts.length === 0) {
+        showAlert('กรุณาติ๊กเลือกรายการและกรอกจำนวนอย่างน้อย 1 รายการก่อนรับเข้าคลัง', false);
+        return;
+      }
+
+      const requester = 'รับเข้าแบบชุด';
+      const note = 'รับเข้าแบบชุด';
+
+      showLoading(true);
+      callBackend(
+        'batchReceiveStock',
+        { receipts, requester, note },
+        res => {
+          receipts.forEach(r => {
+            delete draftBatchQty[r.rowNumber];
+            delete draftTouched[r.rowNumber];
+          });
+          updatePendingReceiptBar();
+          showAlert(res.message || `รับยาเข้าคลังเรียบร้อยแล้ว ${receipts.length} รายการ`, true);
+          loadAllData();
+          if (document.getElementById('collapseHistory').classList.contains('show')) {
+            loadHistory();
+          }
+        },
+        err => {
+          showLoading(false);
+          showAlert(err.message || 'รับเข้าแบบชุดไม่สำเร็จ', false);
+        }
+      );
+    }
+
+    function loadAllData() {
+      showLoading(true);
+      callBackend(
+        'getInventoryData',
+        undefined,
+        data => {
+          allItems = data;
+          pendingStockEdits = {};
+          draftTouched = {};
+          updatePendingStockBar();
+          data.forEach(item => {
+            const suggested = calcSuggestedOrder(item.min, item.stock, item.toOrder);
+            draftBatchQty[item.rowNumber] = suggested;
+            reqState[item.rowNumber] = {
+              checked: suggested > 0,
+              qty: suggested,
+              note: reqState[item.rowNumber]?.note || ''
+            };
+          });
+          updatePendingReceiptBar();
+          updateKPI();
+          renderTable();
+          if (!document.getElementById('page-requisition').classList.contains('d-none')) {
+            renderRequisitionTable();
+          }
+          showLoading(false);
+        },
+        err => {
+          showAlert('เกิดข้อผิดพลาด: ' + err.message, false);
+          showLoading(false);
+        }
+      );
+    }
+
+    function updateKPI() {
+      document.getElementById('kpiTotal').textContent = allItems.length;
+      document.getElementById('kpiNormal').textContent = allItems.filter(i => i.status === 'ปกติ').length;
+      document.getElementById('kpiLow').textContent = allItems.filter(i => i.status === 'ต่ำกว่า Min').length;
+      document.getElementById('kpiOut').textContent = allItems.filter(i => i.status === 'หมดสต็อก').length;
+    }
+
+    function getStatusBadge(status) {
+      if (status === 'ปกติ') return `<span class="badge rounded-pill badge-normal">${status}</span>`;
+      if (status === 'ต่ำกว่า Min') return `<span class="badge rounded-pill badge-low">${status}</span>`;
+      return `<span class="badge rounded-pill badge-out">${status}</span>`;
+    }
+
+    function renderTable() {
+      const keyword = document.getElementById('searchInput').value.toLowerCase().trim();
+      const statusFilter = document.getElementById('statusFilter').value;
+
+      const filtered = allItems.filter(item => {
+        const matchText = item.code.toLowerCase().includes(keyword) || item.name.toLowerCase().includes(keyword);
+        const matchStatus = statusFilter === 'ALL' || item.status === statusFilter;
+        return matchText && matchStatus;
+      });
+
+      syncStockSelectAllBox();
+
+      const tbody = document.getElementById('inventoryBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="text-center py-4 text-muted">ไม่พบข้อมูลที่ตรงกับการค้นหา</td></tr>`;
+        applyExtraStockColsState();
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(item => {
+        const isDirty = Object.prototype.hasOwnProperty.call(pendingStockEdits, item.rowNumber);
+        const stockVal = isDirty ? pendingStockEdits[item.rowNumber] : item.stock;
+        const autoOrder = calcSuggestedOrder(item.min, stockVal, item.toOrder);
+        const draftQty = draftBatchQty[item.rowNumber] ?? autoOrder;
+        const isQtyActive = isQtyMarked(item.rowNumber, draftQty);
+        const checked = isStockChecked(item.rowNumber);
+        return `
+          <tr id="stockRow-${item.rowNumber}" class="${checked ? '' : 'row-unchecked'}">
+            <td class="text-center">
+              <input type="checkbox" class="form-check-input" title="${checked ? 'เบิก' : 'ไม่เบิก'}"
+                ${checked ? 'checked' : ''}
+                onchange="toggleStockCheck(${item.rowNumber}, this.checked)">
+            </td>
+            <td class="text-nowrap fw-semibold small">${item.code}</td>
+            <td class="small">${item.name}</td>
+            <td class="text-end small">${item.min}</td>
+            <td class="text-end">
+              <input type="number" min="0" class="form-control form-control-sm inline-num ${isDirty ? 'border-warning bg-warning-subtle' : ''}"
+                value="${stockVal}" data-orig="${item.stock}"
+                onchange="commitStockEdit(${item.rowNumber}, this)"
+                onkeydown="if(event.key==='Enter'){this.blur();}">
+            </td>
+            <td class="text-center">
+              <span id="qtyWrap-${item.rowNumber}" class="qty-entered-wrap ${isQtyActive ? 'is-entered' : ''}">
+                <input id="qtyInput-${item.rowNumber}" type="number" min="0"
+                  class="form-control form-control-sm inline-num ${isQtyActive ? 'is-entered' : ''}"
+                  placeholder="0" value="${draftQty}"
+                  oninput="handleBatchQtyInput(${item.rowNumber}, this.value)">
+                <i class="fa-solid fa-circle-check qty-check-icon" title="ใส่จำนวนแล้ว"></i>
+              </span>
+            </td>
+            <td class="text-center">${getStatusBadge(item.status)}</td>
+            <td class="text-center small">${item.unit}</td>
+            <td class="text-center text-nowrap">
+              <button class="btn btn-sm btn-outline-primary rounded-pill px-2 me-1" title="แก้ไขรายการ" onclick="openEditModal(${item.rowNumber})">
+                <i class="fa-solid fa-pen"></i>
+              </button>
+              <button class="btn btn-sm btn-outline-danger rounded-pill px-2" title="ลบรายการ" onclick="confirmDeleteItem(${item.rowNumber})">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      applyExtraStockColsState();
+    }
+
+    function openEditModal(rowNumber) {
+      const item = allItems.find(i => i.rowNumber === rowNumber);
+      if (!item) return;
+
+      document.getElementById('editRowNumber').value = item.rowNumber;
+      document.getElementById('editCode').value = item.code || '';
+      document.getElementById('editName').value = item.name || '';
+      document.getElementById('editUnit').value = item.unit || '';
+      document.getElementById('editMin').value = Number(item.min) || 0;
+      document.getElementById('editActive').checked = true;
+      editItemModalObj.show();
+    }
+
+    function handleEditItemSubmit(e) {
+      e.preventDefault();
+      const payload = {
+        rowNumber: Number(document.getElementById('editRowNumber').value),
+        code: document.getElementById('editCode').value.trim(),
+        name: document.getElementById('editName').value.trim(),
+        unit: document.getElementById('editUnit').value.trim(),
+        min: Number(document.getElementById('editMin').value) || 0,
+        isActive: document.getElementById('editActive').checked
+      };
+
+      editItemModalObj.hide();
+      showLoading(true);
+      callBackend(
+        'updateInventoryItem',
+        payload,
+        res => {
+          showAlert(res.message || 'แก้ไขรายการเรียบร้อยแล้ว', true);
+          loadAllData();
+        },
+        err => {
+          showLoading(false);
+          showAlert(err.message || 'แก้ไขรายการไม่สำเร็จ', false);
+        }
+      );
+    }
+
+    function confirmDeleteItem(rowNumber) {
+      const item = allItems.find(i => i.rowNumber === rowNumber);
+      if (!item) return;
+
+      const ok = confirm(`ยืนยันลบ/ปิดใช้งานรายการ "${item.name}" (${item.code}) ใช่หรือไม่?`);
+      if (!ok) return;
+
+      showLoading(true);
+      callBackend(
+        'deleteInventoryItem',
+        { rowNumber, hardDelete: false },
+        res => {
+          delete draftBatchQty[rowNumber];
+          delete draftTouched[rowNumber];
+          delete reqState[rowNumber];
+          showAlert(res.message || 'ลบรายการเรียบร้อยแล้ว', true);
+          loadAllData();
+        },
+        err => {
+          showLoading(false);
+          showAlert(err.message || 'ลบรายการไม่สำเร็จ', false);
+        }
+      );
+    }
+
+    function commitStockEdit(rowNumber, inputEl) {
+      const orig = Number(inputEl.dataset.orig);
+      const nextVal = Number(inputEl.value);
+      if (isNaN(nextVal) || nextVal < 0) {
+        showAlert('ยอดคงคลังต้องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป', false);
+        inputEl.value = pendingStockEdits[rowNumber] ?? orig;
+        return;
+      }
+
+      if (nextVal === orig) {
+        delete pendingStockEdits[rowNumber];
+      } else {
+        pendingStockEdits[rowNumber] = nextVal;
+      }
+
+      const item = allItems.find(i => i.rowNumber === rowNumber);
+      if (item) {
+        const suggested = Math.max(0, (Number(item.min) || 0) - nextVal);
+        draftTouched[rowNumber] = false;
+        draftBatchQty[rowNumber] = suggested;
+        reqState[rowNumber] = {
+          ...(reqState[rowNumber] || { note: '' }),
+          checked: suggested > 0,
+          qty: suggested
+        };
+      }
+
+      updatePendingStockBar();
+      updatePendingReceiptBar();
+      renderTable();
+    }
+
+    function discardPendingStockEdits() {
+      pendingStockEdits = {};
+      updatePendingStockBar();
+      renderTable();
+      showAlert('ยกเลิกการแก้ไขยอดคงคลังที่ค้างไว้แล้ว', true);
+    }
+
+    function savePendingStockEdits() {
+      const updates = Object.entries(pendingStockEdits).map(([rowNumber, newStock]) => ({
+        rowNumber: Number(rowNumber),
+        newStock: Number(newStock)
+      }));
+      if (updates.length === 0) return;
+
+      showLoading(true);
+      callBackend(
+        'batchAdjustStock',
+        { updates },
+        res => {
+          pendingStockEdits = {};
+          updatePendingStockBar();
+          showAlert(res.message, true);
+          loadAllData();
+          if (document.getElementById('collapseHistory').classList.contains('show')) {
+            loadHistory();
+          }
+        },
+        err => {
+          showAlert(err.message || 'บันทึกยอดคงคลังไม่สำเร็จ', false);
+          showLoading(false);
+        }
+      );
+    }
+
+    function autoSelectLowStock() {
+      allItems.forEach(item => {
+        const need = getWithdrawQtyForItem(item);
+        reqState[item.rowNumber] = {
+          checked: need > 0,
+          qty: need > 0 ? need : (reqState[item.rowNumber]?.qty || 0),
+          note: reqState[item.rowNumber]?.note || ''
+        };
+      });
+      renderRequisitionTable();
+      renderTable();
+    }
+
+    function setAllReqChecked(checked) {
+      allItems.forEach(item => {
+        const withdrawQty = getWithdrawQtyForItem(item);
+        const prev = reqState[item.rowNumber] || { note: '' };
+        reqState[item.rowNumber] = {
+          checked: Boolean(checked),
+          qty: prev.qty !== undefined ? prev.qty : withdrawQty,
+          note: prev.note || ''
+        };
+      });
+      renderRequisitionTable();
+      renderTable();
+    }
+
+    function syncReqSelectionSummary() {
+      const total = allItems.length;
+      const selected = allItems.filter(item => reqState[item.rowNumber]?.checked).length;
+      const selEl = document.getElementById('reqSelectedCount');
+      const totEl = document.getElementById('reqTotalCount');
+      const box = document.getElementById('reqSelectAllBox');
+      if (selEl) selEl.textContent = selected;
+      if (totEl) totEl.textContent = total;
+      if (box) {
+        box.checked = total > 0 && selected === total;
+        box.indeterminate = selected > 0 && selected < total;
+      }
+    }
+
+    function renderRequisitionTable() {
+      const tbody = document.getElementById('reqBody');
+      syncReqSelectionSummary();
+      if (allItems.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="text-center py-4 text-muted">ไม่มีรายการยา</td></tr>`;
+        return;
+      }
+
+      let seq = 0;
+      tbody.innerHTML = allItems.map(item => {
+        const minVal = getEffectiveMin(item);
+        const stockVal = getEffectiveStock(item);
+        const isStockEdited = Object.prototype.hasOwnProperty.call(pendingStockEdits, item.rowNumber);
+        const withdrawQty = getWithdrawQtyForItem(item);
+        const st = reqState[item.rowNumber] || { checked: withdrawQty > 0, qty: withdrawQty, note: '' };
+        const displayQty = st.qty !== undefined ? st.qty : withdrawQty;
+        const isQtyActive = isQtyMarked(item.rowNumber, displayQty);
+        if (st.checked) seq++;
+        return `
+          <tr class="${st.checked ? '' : 'no-print text-muted'}">
+            <td class="text-center no-print">
+              <input type="checkbox" class="form-check-input" ${st.checked ? 'checked' : ''} onchange="toggleReqItem(${item.rowNumber}, this.checked)">
+            </td>
+            <td class="text-center">${st.checked ? seq : '-'}</td>
+            <td class="small">${item.code}</td>
+            <td class="small">${item.name}</td>
+            <td class="text-center small">${item.unit}</td>
+            <td class="text-end small">${minVal}</td>
+            <td class="text-end small ${isStockEdited ? 'text-warning fw-bold' : ''}">${stockVal}</td>
+            <td class="text-end">
+              <span id="reqQtyWrap-${item.rowNumber}" class="qty-entered-wrap ${isQtyActive ? 'is-entered' : ''}">
+                <input id="reqQtyInput-${item.rowNumber}" type="number" min="0"
+                  class="form-control form-control-sm text-end req-qty-input ${isQtyActive ? 'is-entered' : ''}"
+                  value="${displayQty}"
+                  oninput="handleReqQtyInput(${item.rowNumber}, this.value)"
+                  onchange="updateReqQty(${item.rowNumber}, this.value)">
+                <i class="fa-solid fa-circle-check qty-check-icon" title="ใส่จำนวนแล้ว"></i>
+              </span>
+            </td>
+            <td>
+              <input type="text" class="form-control form-control-sm req-qty-input" value="${st.note}" placeholder="-" onchange="updateReqNote(${item.rowNumber}, this.value)">
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function toggleReqItem(rowNum, checked) {
+      reqState[rowNum] = { ...(reqState[rowNum] || { qty: 0, note: '' }), checked };
+      renderRequisitionTable();
+      renderTable();
+    }
+
+    function handleReqQtyInput(rowNum, qty) {
+      const numQty = Number(qty) || 0;
+      const autoChecked = numQty > 0;
+      reqState[rowNum] = { ...(reqState[rowNum] || { note: '' }), checked: autoChecked, qty: numQty };
+      draftBatchQty[rowNum] = numQty;
+      draftTouched[rowNum] = true;
+      syncReqQtyIndicator(rowNum, numQty);
+      syncQtyRowIndicator(rowNum, numQty);
+      syncReqSelectionSummary();
+      syncStockSelectAllBox();
+      updatePendingReceiptBar();
+    }
+
+    function updateReqQty(rowNum, qty) {
+      handleReqQtyInput(rowNum, qty);
+    }
+
+    function updateReqNote(rowNum, note) {
+      reqState[rowNum] = { ...(reqState[rowNum] || { checked: true, note: '' }), note };
+    }
+
+    function exportToRequisitionSheet(mode) {
+      const orientation = document.getElementById('printOrientation').value;
+      const items = allItems
+        .filter(item => reqState[item.rowNumber]?.checked)
+        .map(item => {
+          const st = reqState[item.rowNumber] || {};
+          const qty = st.qty !== undefined ? Number(st.qty) || 0 : getWithdrawQtyForItem(item);
+          return {
+            code: item.code,
+            name: item.name,
+            unit: item.unit,
+            min: getEffectiveMin(item),
+            stock: getEffectiveStock(item),
+            qty,
+            note: st.note || ''
+          };
+        });
+
+      if (items.length === 0) {
+        showAlert('กรุณาติ๊กเลือกรายการยาอย่างน้อย 1 รายการก่อนส่งออก', false);
+        return;
+      }
+
+      const payload = {
+        docNo: document.getElementById('reqDocNo').value,
+        dept: document.getElementById('reqDept').value,
+        docDate: document.getElementById('reqDate').value,
+        orientation,
+        items
+      };
+
+      showLoading(true);
+      callBackend(
+        'exportRequisitionToSheet',
+        payload,
+        res => {
+          showLoading(false);
+          const targetUrl = mode === 'sheet'
+            ? `${res.spreadsheetUrl}#gid=${res.gid}`
+            : (res.pdfUrl || `${res.spreadsheetUrl}#gid=${res.gid}`);
+          showAlert(`ส่งออก ${res.count} รายการไปยังชีท "${res.sheetName}" เรียบร้อยแล้ว`, true);
+          window.open(targetUrl, '_blank');
+        },
+        err => {
+          showLoading(false);
+          showAlert(err.message || 'ส่งออกไม่สำเร็จ', false);
+        }
+      );
+    }
+
+    function loadHistory() {
+      const tbody = document.getElementById('historyBody');
+      tbody.innerHTML = `<tr><td colspan="8" class="text-center py-3 text-muted">กำลังโหลดประวัติ...</td></tr>`;
+      callBackend(
+        'getHistoryData',
+        undefined,
+        rows => {
+          if (rows.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="8" class="text-center py-3 text-muted">ยังไม่มีประวัติการทำรายการ</td></tr>`;
+            return;
+          }
+          tbody.innerHTML = rows.map(r => `
+            <tr>
+              <td class="text-nowrap small">${r.timestamp}</td>
+              <td><span class="badge ${r.type.includes('เบิก') || r.type.includes('ลด') ? 'bg-danger' : 'bg-success'}">${r.type}</span></td>
+              <td class="small">${r.code}</td>
+              <td class="small">${r.name}</td>
+              <td class="text-end fw-bold small">${r.qty} ${r.unit}</td>
+              <td class="text-end text-nowrap small">${r.oldStock} → <strong>${r.newStock}</strong></td>
+              <td class="small">${r.requester}</td>
+              <td class="small text-muted">${r.note || '-'}</td>
+            </tr>
+          `).join('');
+        },
+        err => {
+          tbody.innerHTML = `<tr><td colspan="8" class="text-center py-3 text-danger">โหลดประวัติไม่สำเร็จ: ${err.message}</td></tr>`;
+        }
+      );
+    }
+  </script>
+</body>
+</html>
